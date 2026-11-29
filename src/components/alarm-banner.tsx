@@ -37,16 +37,36 @@ export function AlarmControls({
             Som de alarme
           </p>
           <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
-            No celular: toque <span className="font-medium">Ativar alertas</span>{" "}
-            e depois <span className="font-medium">Testar som</span> (o
-            navegador só libera áudio depois de um toque). Deixe a aba do Agora
-            aberta; no iPhone tire do modo silencioso.
+            Se o <span className="font-medium">banner aparece na Agenda do
+            celular sem som</span>, o lembrete chegou — quem controla o áudio
+            é o telefone, não o Agora. A API do Google não envia MP3/alarme.
           </p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
-            <li>Ativar alertas → deve bipar na hora</li>
-            <li>Testar som → alarme + vibração (Android)</li>
-            <li>Google Agenda: som nas notificações do app Calendário</li>
+          <p className="mt-2 text-sm font-medium text-[color:var(--ink)]">
+            Android
+          </p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
+            <li>Ajustes → Apps → Google Agenda (ou Calendário)</li>
+            <li>Notificações → “Lembretes de eventos” / “Event reminders”</li>
+            <li>Som ligado, importância Alta, sem silenciar</li>
+            <li>Desative Não Perturbe / modo silencioso para testar</li>
           </ol>
+          <p className="mt-2 text-sm font-medium text-[color:var(--ink)]">
+            iPhone
+          </p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
+            <li>Ajustes → Notificações → Agenda / Google Calendar</li>
+            <li>Permitir notificações + Sons</li>
+            <li>Tire o switch lateral de silencioso e teste fora do Foco</li>
+          </ol>
+          <p className="mt-2 text-sm text-[color:var(--ink-muted)]">
+            Compromissos criados no Agora (logado) vão com lembrete 30 min, 10
+            min e na hora. Regrave o evento depois de atualizar o app se o
+            antigo não tinha lembrete.
+          </p>
+          <p className="mt-2 text-sm text-[color:var(--ink-muted)]">
+            Som <span className="font-medium">dentro do site</span> (aba
+            aberta): use Ativar alertas + Testar som.
+          </p>
 
           {blocked ? (
             <p className="mt-2 text-sm text-[color:var(--mark-deep)]">

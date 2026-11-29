@@ -204,10 +204,13 @@ function toGoogleDateTime(localInput: string): string {
 }
 
 function agendaToGoogleBody(event: AgendaEvent, timeZone: string) {
-  // Popup reminders so the phone calendar/clock alerts like an alarm
+  // Popup reminders → Google Agenda shows a notification on the phone.
+  // The *sound* itself is controlled by the phone's Calendar notification
+  // settings (Google API cannot set a custom ringtone).
   const reminders = {
     useDefault: false,
     overrides: [
+      { method: "popup" as const, minutes: 30 },
       { method: "popup" as const, minutes: 10 },
       { method: "popup" as const, minutes: 0 },
     ],
