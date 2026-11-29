@@ -207,7 +207,7 @@ export function AgendaApp() {
                   Dia livre
                 </p>
                 <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
-                  Adicione um compromisso ou importe a agenda do celular.
+                  Adicione um compromisso ou importe a agenda do PC ou celular.
                 </p>
                 <Button
                   type="button"
