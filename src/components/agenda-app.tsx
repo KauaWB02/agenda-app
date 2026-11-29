@@ -107,7 +107,7 @@ export function AgendaApp() {
             Agora
           </p>
           <h1 className="max-w-md text-balance text-lg text-[color:var(--ink-muted)] sm:text-xl">
-            Relógio do seu celular e agenda do dia, juntos.
+            Relógio e agenda do celular ou do PC, juntos.
           </h1>
           <div className="mt-8 w-full">
             <LiveClock now={clock.now} ready={clock.ready} />
@@ -115,7 +115,7 @@ export function AgendaApp() {
           <p className="mt-4 text-sm text-[color:var(--ink-soft)]">
             {clock.ready
               ? `${clock.timeZone} · ${clock.offsetLabel}`
-              : "Sincronizando com o aparelho…"}
+              : "Sincronizando com o relógio deste dispositivo…"}
           </p>
           {nextUp ? (
             <p className="mt-3 max-w-sm text-sm text-[color:var(--ink-muted)] animate-fade-up">
@@ -280,13 +280,13 @@ export function AgendaApp() {
 
         <section className="sync-enter mx-auto mt-12 w-full max-w-2xl">
           <h2 className="font-[family-name:var(--font-display)] text-2xl text-[color:var(--ink)]">
-            Conectar com o celular
+            Celular e PC
           </h2>
           <p className="mt-1 max-w-xl text-sm text-[color:var(--ink-muted)]">
-            O relógio já usa o horário do aparelho. Para a agenda, importe um
-            arquivo <span className="font-medium">.ics</span> exportado do
-            Google Agenda ou do app Calendário — e exporte de volta quando
-            quiser.
+            O relógio já segue o horário deste dispositivo (PC ou celular). A
+            agenda sincroniza por arquivo{" "}
+            <span className="font-medium">.ics</span> com Google Agenda,
+            Outlook, Apple Calendário e outros.
           </p>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -297,7 +297,7 @@ export function AgendaApp() {
               onClick={() => fileRef.current?.click()}
             >
               <Upload className="size-4" />
-              Importar .ics da agenda
+              Importar .ics
             </Button>
             <Button
               type="button"
@@ -307,7 +307,7 @@ export function AgendaApp() {
               disabled={agenda.events.length === 0}
             >
               <Download className="size-4" />
-              Exportar para o celular
+              Exportar .ics
             </Button>
             <input
               ref={fileRef}
@@ -322,16 +322,36 @@ export function AgendaApp() {
             />
           </div>
 
-          <ol className="mt-5 list-decimal space-y-1.5 pl-5 text-sm text-[color:var(--ink-soft)]">
-            <li>
-              No celular: abra a agenda → compartilhar ou exportar → arquivo
-              .ics
-            </li>
-            <li>Aqui: toque em “Importar .ics da agenda”</li>
-            <li>
-              Para devolver eventos: exporte o .ics e abra no app de calendário
-            </li>
-          </ol>
+          <div className="mt-5 grid gap-4 text-sm text-[color:var(--ink-soft)] sm:grid-cols-2">
+            <div>
+              <p className="font-medium text-[color:var(--ink-muted)]">
+                No PC
+              </p>
+              <ol className="mt-1.5 list-decimal space-y-1.5 pl-5">
+                <li>
+                  Google Agenda / Outlook / Calendário: exportar ou baixar
+                  .ics
+                </li>
+                <li>Aqui: Importar .ics</li>
+                <li>
+                  Para devolver: Exportar .ics e abrir o arquivo no calendário
+                  do PC
+                </li>
+              </ol>
+            </div>
+            <div>
+              <p className="font-medium text-[color:var(--ink-muted)]">
+                No celular
+              </p>
+              <ol className="mt-1.5 list-decimal space-y-1.5 pl-5">
+                <li>Agenda do aparelho → compartilhar / exportar .ics</li>
+                <li>Aqui: Importar .ics</li>
+                <li>
+                  Para devolver: Exportar .ics e abrir no app de calendário
+                </li>
+              </ol>
+            </div>
+          </div>
         </section>
       </main>
 

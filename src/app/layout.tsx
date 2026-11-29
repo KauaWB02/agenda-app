@@ -15,7 +15,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "Agora — Relógio e Agenda",
   description:
-    "Relógio sincronizado com o celular e agenda do dia, com importação e exportação .ics.",
+    "Relógio do PC ou celular e agenda do dia, com sincronização .ics.",
   applicationName: "Agora",
 };
 

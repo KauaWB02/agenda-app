@@ -96,7 +96,8 @@ export function EventDialog({
             {initial ? "Editar compromisso" : "Novo compromisso"}
           </DialogTitle>
           <DialogDescription className="text-[color:var(--ink-muted)]">
-            Os horários usam o relógio e o fuso do seu celular.
+            Os horários usam o relógio e o fuso deste dispositivo (PC ou
+            celular).
           </DialogDescription>
         </DialogHeader>
 
