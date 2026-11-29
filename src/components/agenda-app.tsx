@@ -48,11 +48,17 @@ export function AgendaApp() {
   const [saving, setSaving] = useState(false);
 
   const today = clock.now;
-  const activeDay = selectedDay ?? today;
+  // Calendar day must stay stable while the clock ticks every 250ms
+  const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+  const todayDate = useMemo(() => {
+    const [y, m, d] = todayKey.split("-").map(Number);
+    return new Date(y, m, d, 12, 0, 0, 0);
+  }, [todayKey]);
+  const activeDay = selectedDay ?? todayDate;
   const connected = Boolean(google.status?.connected);
 
   const weekDays = useMemo(() => {
-    const start = new Date(today);
+    const start = new Date(todayDate);
     start.setHours(12, 0, 0, 0);
     const weekday = (start.getDay() + 6) % 7; // Monday-first
     start.setDate(start.getDate() - weekday);
@@ -61,7 +67,7 @@ export function AgendaApp() {
       d.setDate(start.getDate() + i);
       return d;
     });
-  }, [today]);
+  }, [todayDate]);
 
   const dayEvents = useMemo(
     () => eventsForDay(agenda.events, activeDay),

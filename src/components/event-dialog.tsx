@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,8 +29,15 @@ type EventDialogProps = {
 };
 
 function defaultStartEnd(day: Date) {
-  const start = new Date(day);
-  start.setHours(10, 0, 0, 0);
+  const start = new Date(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate(),
+    10,
+    0,
+    0,
+    0,
+  );
   const end = new Date(start.getTime() + 60 * 60_000);
   return { start: toLocalInput(start), end: toLocalInput(end) };
 }
@@ -48,9 +55,15 @@ export function EventDialog({
   const [start, setStart] = useState(defaults.start);
   const [end, setEnd] = useState(defaults.end);
   const [error, setError] = useState<string | null>(null);
+  const wasOpen = useRef(false);
 
+  // Reset fields only when the dialog opens — never while typing.
+  // (defaultDay used to change every clock tick and wiped the form.)
   useEffect(() => {
-    if (!open) return;
+    const justOpened = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!open || !justOpened) return;
+
     if (initial) {
       setTitle(initial.title);
       setNotes(initial.notes);
@@ -64,7 +77,9 @@ export function EventDialog({
       setEnd(next.end);
     }
     setError(null);
-  }, [open, initial, defaultDay]);
+    // intentionally ignore defaultDay/initial while open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   function handleSave() {
     const trimmed = title.trim();
@@ -110,6 +125,7 @@ export function EventDialog({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex.: Consulta, academia, call"
               className="bg-white/70"
+              autoComplete="off"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
