@@ -10,6 +10,7 @@ import type { ActiveAlarm } from "@/hooks/use-event-alarms";
 type AlarmControlsProps = {
   enabled: boolean;
   permission: AlarmPermission;
+  audioReady: boolean;
   onEnable: () => void;
   onToggle: (enabled: boolean) => void;
   onTestSound: () => void;
@@ -18,6 +19,7 @@ type AlarmControlsProps = {
 export function AlarmControls({
   enabled,
   permission,
+  audioReady,
   onEnable,
   onToggle,
   onTestSound,
@@ -35,22 +37,29 @@ export function AlarmControls({
             Som de alarme
           </p>
           <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
-            No Agora: alarme em loop até você parar. No Google Agenda: o
-            lembrete usa o <span className="font-medium">som de notificação
-            da Agenda do celular</span> (não dá para enviar um MP3 pela API —
-            ative o som nas configurações do app Calendário/Google).
+            No celular: toque <span className="font-medium">Ativar alertas</span>{" "}
+            e depois <span className="font-medium">Testar som</span> (o
+            navegador só libera áudio depois de um toque). Deixe a aba do Agora
+            aberta; no iPhone tire do modo silencioso.
           </p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
-            <li>Celular → app Google Agenda ou Calendário</li>
-            <li>Notificações → permitir som / não silenciar</li>
-            <li>Crie o compromisso logado no Agora (vai com lembrete na hora)</li>
+            <li>Ativar alertas → deve bipar na hora</li>
+            <li>Testar som → alarme + vibração (Android)</li>
+            <li>Google Agenda: som nas notificações do app Calendário</li>
           </ol>
 
           {blocked ? (
             <p className="mt-2 text-sm text-[color:var(--mark-deep)]">
               {permission === "unsupported"
-                ? "Notificações indisponíveis neste navegador. O som ainda toca com o app aberto."
-                : "Notificações bloqueadas. O som de alarme ainda funciona com o app aberto."}
+                ? "Notificações indisponíveis. O som ainda pode tocar com o app aberto."
+                : "Notificações bloqueadas. O som ainda pode tocar com o app aberto."}
+            </p>
+          ) : null}
+
+          {enabled && !audioReady ? (
+            <p className="mt-2 text-sm text-[color:var(--mark-deep)]">
+              Som ainda não liberado neste aparelho. Toque em{" "}
+              <span className="font-medium">Testar som</span>.
             </p>
           ) : null}
 
@@ -78,9 +87,9 @@ export function AlarmControls({
               <Volume2 className="size-4" />
               Testar som
             </Button>
-            {enabled ? (
+            {enabled && audioReady ? (
               <span className="self-center text-sm text-[color:var(--mark-deep)]">
-                Alertas ativos
+                Som liberado neste celular
               </span>
             ) : null}
           </div>

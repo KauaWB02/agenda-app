@@ -434,23 +434,22 @@ export function AgendaApp() {
           <AlarmControls
             enabled={alarmsEnabled}
             permission={alarms.permission}
+            audioReady={alarms.audioReady}
             onEnable={() => {
               void (async () => {
                 const perm = await alarms.enableAlarms();
                 setAlarmsOn(true);
                 agenda.setToast(
                   perm === "granted"
-                    ? "Alertas ativados — alarme vai tocar na hora"
-                    : perm === "denied"
-                      ? "Som de alarme ativo com o app aberto"
-                      : "Som de alarme ativado",
+                    ? "Alertas ativados — toque em Testar som"
+                    : "Toque em Testar som para liberar o áudio no celular",
                 );
               })();
             }}
             onToggle={setAlarmsOn}
             onTestSound={() => {
               void alarms.testSound();
-              agenda.setToast("Tocando alarme de teste…");
+              agenda.setToast("Se não ouvir, tire do silencioso e aumente o volume");
             }}
           />
 

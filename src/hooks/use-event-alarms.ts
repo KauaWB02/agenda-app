@@ -32,6 +32,7 @@ type Options = {
 export function useEventAlarms({ events, now, ready, enabled }: Options) {
   const [permission, setPermission] = useState<AlarmPermission>("default");
   const [active, setActive] = useState<ActiveAlarm | null>(null);
+  const [audioReady, setAudioReady] = useState(false);
   const firedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -41,18 +42,19 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
   }, []);
 
   const enableAlarms = useCallback(async () => {
-    await unlockAlarmAudio();
+    const unlocked = await unlockAlarmAudio();
+    setAudioReady(unlocked);
     const next = await requestAlarmPermission();
     setPermission(next);
-    await unlockAlarmAudio();
+    // Immediate audible confirm so user knows speaker works
     playAlarmTone(1);
     return next;
   }, []);
 
   const testSound = useCallback(async () => {
-    await unlockAlarmAudio();
-    startAlarmLoop();
-    // Auto-stop preview after a few rings
+    const unlocked = await unlockAlarmAudio();
+    setAudioReady(unlocked);
+    await startAlarmLoop();
     window.setTimeout(() => stopAlarmSound(), 5200);
   }, []);
 
@@ -81,14 +83,14 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
       firedRef.current.add(key);
       saveFiredAlarms(firedRef.current);
 
-      void unlockAlarmAudio().then(() => startAlarmLoop());
+      void startAlarmLoop();
       const timeLabel = parseLocalInput(event.start).toLocaleTimeString(
         "pt-BR",
         { hour: "2-digit", minute: "2-digit" },
       );
       showSystemNotification(
         `Alarme: ${event.title}`,
-        `Horário ${timeLabel} — toque para abrir o Agora`,
+        `Horário ${timeLabel} — toque em Parar alarme`,
       );
       setActive({ event, firedAt: nowMs });
       break;
@@ -98,6 +100,7 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
   return {
     permission,
     active,
+    audioReady,
     enableAlarms,
     testSound,
     dismiss,
