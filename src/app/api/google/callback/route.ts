@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   exchangeCode,
-  fetchGoogleEmail,
+  fetchGoogleProfile,
   getOrigin,
   getRedirectUri,
   isGoogleConfigured,
@@ -33,8 +33,13 @@ export async function GET(req: Request) {
   try {
     const redirectUri = getRedirectUri(req);
     const tokens = await exchangeCode(code, redirectUri);
-    const email = await fetchGoogleEmail(tokens.access_token);
-    await writeTokens({ ...tokens, email });
+    const profile = await fetchGoogleProfile(tokens.access_token);
+    await writeTokens({
+      ...tokens,
+      email: profile.email,
+      name: profile.name,
+      picture: profile.picture,
+    });
     return NextResponse.redirect(`${origin}/?google=connected`);
   } catch {
     return fail("Não foi possível conectar ao Google Agenda.");

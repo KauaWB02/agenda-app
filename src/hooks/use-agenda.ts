@@ -36,18 +36,35 @@ export function useAgenda() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  const upsert = useCallback((event: AgendaEvent) => {
-    setEvents((prev) => {
-      const exists = prev.some((e) => e.id === event.id);
-      if (exists) return prev.map((e) => (e.id === event.id ? event : e));
-      return [...prev, event];
-    });
-    setToast("Compromisso salvo");
-  }, []);
+  const upsert = useCallback(
+    (event: AgendaEvent, options?: { silent?: boolean; message?: string }) => {
+      setEvents((prev) => {
+        const exists = prev.some((e) => e.id === event.id);
+        if (exists) return prev.map((e) => (e.id === event.id ? event : e));
+        return [...prev, event];
+      });
+      if (!options?.silent) {
+        setToast(options?.message ?? "Compromisso salvo");
+      }
+    },
+    [],
+  );
 
-  const remove = useCallback((id: string) => {
-    setEvents((prev) => prev.filter((e) => e.id !== id));
-    setToast("Compromisso removido");
+  const remove = useCallback(
+    (id: string, options?: { silent?: boolean; message?: string }) => {
+      setEvents((prev) => prev.filter((e) => e.id !== id));
+      if (!options?.silent) {
+        setToast(options?.message ?? "Compromisso removido");
+      }
+    },
+    [],
+  );
+
+  const replaceId = useCallback((oldId: string, event: AgendaEvent) => {
+    setEvents((prev) => {
+      const withoutOld = prev.filter((e) => e.id !== oldId && e.id !== event.id);
+      return [...withoutOld, event];
+    });
   }, []);
 
   const importIcs = useCallback((text: string) => {
@@ -77,6 +94,7 @@ export function useAgenda() {
     toast,
     upsert,
     remove,
+    replaceId,
     importIcs,
     importEvents,
     setToast,

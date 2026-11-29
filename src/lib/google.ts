@@ -5,14 +5,20 @@ import {
 } from "@/lib/events";
 
 export const GOOGLE_TOKEN_COOKIE = "agora_google_tokens";
-export const GOOGLE_SCOPE =
-  "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.email";
+export const GOOGLE_SCOPE = [
+  "openid",
+  "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/userinfo.profile",
+  "https://www.googleapis.com/auth/calendar.events",
+].join(" ");
 
 export type GoogleTokens = {
   access_token: string;
   refresh_token?: string;
   expires_at: number;
   email?: string;
+  name?: string;
+  picture?: string;
 };
 
 export function isGoogleConfigured(): boolean {
@@ -157,15 +163,25 @@ export async function getValidTokens(): Promise<GoogleTokens | null> {
   return tokens;
 }
 
-export async function fetchGoogleEmail(
+export type GoogleProfile = {
+  email?: string;
+  name?: string;
+  picture?: string;
+};
+
+export async function fetchGoogleProfile(
   accessToken: string,
-): Promise<string | undefined> {
+): Promise<GoogleProfile> {
   const res = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!res.ok) return undefined;
-  const data = (await res.json()) as { email?: string };
-  return data.email;
+  if (!res.ok) return {};
+  const data = (await res.json()) as GoogleProfile;
+  return {
+    email: data.email,
+    name: data.name,
+    picture: data.picture,
+  };
 }
 
 type GoogleCalendarEvent = {
@@ -175,6 +191,111 @@ type GoogleCalendarEvent = {
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
 };
+
+function toGoogleDateTime(localInput: string): string {
+  // 2026-11-29T10:00 -> 2026-11-29T10:00:00
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(localInput)) {
+    return `${localInput}:00`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(localInput)) {
+    return localInput.slice(0, 19);
+  }
+  return `${localInput.slice(0, 10)}T00:00:00`;
+}
+
+function agendaToGoogleBody(event: AgendaEvent, timeZone: string) {
+  if (event.allDay) {
+    const startDay = event.start.slice(0, 10);
+    const endDay = event.end.slice(0, 10);
+    return {
+      summary: event.title,
+      description: event.notes || undefined,
+      start: { date: startDay },
+      end: { date: endDay },
+    };
+  }
+
+  return {
+    summary: event.title,
+    description: event.notes || undefined,
+    start: {
+      dateTime: toGoogleDateTime(event.start),
+      timeZone,
+    },
+    end: {
+      dateTime: toGoogleDateTime(event.end),
+      timeZone,
+    },
+  };
+}
+
+export function googleEventIdFromAgenda(eventId: string): string | null {
+  if (!eventId.startsWith("google-")) return null;
+  return eventId.slice("google-".length);
+}
+
+export async function upsertGoogleEvent(
+  accessToken: string,
+  event: AgendaEvent,
+  timeZone: string,
+): Promise<AgendaEvent> {
+  const body = agendaToGoogleBody(event, timeZone);
+  const existingId = googleEventIdFromAgenda(event.id);
+
+  const res = await fetch(
+    existingId
+      ? `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(existingId)}`
+      : "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+    {
+      method: existingId ? "PATCH" : "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+  );
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Falha ao salvar no Google Agenda: ${text}`);
+  }
+
+  const saved = (await res.json()) as GoogleCalendarEvent;
+  const mapped = googleEventToAgenda(saved);
+  if (!mapped) {
+    throw new Error("Google Agenda não retornou o evento salvo.");
+  }
+  return {
+    ...mapped,
+    // Keep local title/notes if Google stripped something unexpected
+    title: event.title,
+    notes: event.notes,
+    allDay: event.allDay,
+  };
+}
+
+export async function deleteGoogleEvent(
+  accessToken: string,
+  eventId: string,
+): Promise<void> {
+  const googleId = googleEventIdFromAgenda(eventId);
+  if (!googleId) return;
+
+  const res = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(googleId)}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+
+  // 410/404 = already gone
+  if (!res.ok && res.status !== 404 && res.status !== 410) {
+    const text = await res.text();
+    throw new Error(`Falha ao apagar no Google Agenda: ${text}`);
+  }
+}
 
 function fromGoogleDate(value: string, endOfDay = false): Date {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {

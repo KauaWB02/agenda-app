@@ -6,7 +6,8 @@ App web que usa o **relógio do dispositivo** (PC ou celular) e organiza a **age
 
 - Relógio analógico + digital ao vivo (horário do PC/celular)
 - Agenda da semana com criar, editar e apagar compromissos
-- Conectar **Google Agenda** e sincronizar eventos (desktop)
+- **Entrar com Google** (login) e sincronizar agenda nos dois sentidos
+- Horários criados no Agora vão para o Google Agenda do celular
 - Importar / exportar `.ics` (Google, Outlook, Apple)
 - Dados locais no navegador (`localStorage`)
 

@@ -14,6 +14,8 @@ export async function GET() {
       configured: false,
       connected: false,
       email: null,
+      name: null,
+      picture: null,
       mode: "ics-only",
     });
   }
@@ -24,6 +26,8 @@ export async function GET() {
       configured: true,
       connected: Boolean(tokens),
       email: tokens?.email ?? null,
+      name: tokens?.name ?? null,
+      picture: tokens?.picture ?? null,
       mode: "google",
     });
   } catch {
@@ -31,6 +35,8 @@ export async function GET() {
       configured: true,
       connected: false,
       email: null,
+      name: null,
+      picture: null,
       mode: "google",
     });
   }

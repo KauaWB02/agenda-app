@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
   Download,
@@ -10,10 +10,11 @@ import {
 } from "lucide-react";
 import { LiveClock } from "@/components/live-clock";
 import { EventDialog } from "@/components/event-dialog";
-import { GoogleSync } from "@/components/google-sync";
+import { GoogleLoginButton, GoogleSync } from "@/components/google-sync";
 import { Button } from "@/components/ui/button";
 import { useAgenda } from "@/hooks/use-agenda";
 import { useDeviceClock } from "@/hooks/use-device-clock";
+import { useGoogleAccount } from "@/hooks/use-google-account";
 import {
   AgendaEvent,
   eventsForDay,
@@ -38,13 +39,17 @@ function capitalize(text: string): string {
 export function AgendaApp() {
   const clock = useDeviceClock();
   const agenda = useAgenda();
+  const google = useGoogleAccount(agenda.setToast);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<AgendaEvent | null>(null);
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const today = clock.now;
   const activeDay = selectedDay ?? today;
+  const connected = Boolean(google.status?.connected);
 
   const weekDays = useMemo(() => {
     const start = new Date(today);
@@ -70,6 +75,28 @@ export function AgendaApp() {
     return upcoming ?? null;
   }, [agenda.events, today]);
 
+  const syncFromGoogle = useCallback(async () => {
+    setSyncing(true);
+    try {
+      await google.refresh();
+      const events = await google.pullEvents();
+      agenda.importEvents(events, "Google Agenda");
+    } catch (error) {
+      agenda.setToast(
+        error instanceof Error ? error.message : "Falha ao sincronizar",
+      );
+    } finally {
+      setSyncing(false);
+    }
+  }, [agenda, google]);
+
+  const handleConnected = useCallback(() => {
+    void (async () => {
+      await google.refresh();
+      await syncFromGoogle();
+    })();
+  }, [google, syncFromGoogle]);
+
   function openCreate() {
     setEditing(null);
     setDialogOpen(true);
@@ -78,6 +105,52 @@ export function AgendaApp() {
   function openEdit(event: AgendaEvent) {
     setEditing(event);
     setDialogOpen(true);
+  }
+
+  async function handleSave(event: AgendaEvent) {
+    if (!connected) {
+      agenda.upsert(event);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const saved = await google.pushEvent(event, clock.timeZone || "UTC");
+      if (event.id !== saved.id) {
+        agenda.replaceId(event.id, saved);
+      } else {
+        agenda.upsert(saved, { silent: true });
+      }
+      agenda.setToast("Salvo no Agora e no Google Agenda");
+    } catch (error) {
+      agenda.upsert(event, { silent: true });
+      agenda.setToast(
+        error instanceof Error
+          ? `${error.message} — salvo só neste aparelho`
+          : "Salvo só neste aparelho",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRemove(id: string) {
+    if (connected) {
+      try {
+        await google.deleteRemote(id);
+        agenda.remove(id, { message: "Removido do Agora e do Google" });
+        return;
+      } catch (error) {
+        agenda.remove(id, {
+          message:
+            error instanceof Error
+              ? `${error.message} — removido só aqui`
+              : "Não apagou no Google; removido só aqui",
+        });
+        return;
+      }
+    }
+    agenda.remove(id);
   }
 
   function handleExport() {
@@ -108,7 +181,7 @@ export function AgendaApp() {
             Agora
           </p>
           <h1 className="max-w-md text-balance text-lg text-[color:var(--ink-muted)] sm:text-xl">
-            Relógio e agenda do celular ou do PC, juntos.
+            Login Google, agenda e relógio do celular — vinculados.
           </h1>
           <div className="mt-8 w-full">
             <LiveClock now={clock.now} ready={clock.ready} />
@@ -118,6 +191,17 @@ export function AgendaApp() {
               ? `${clock.timeZone} · ${clock.offsetLabel}`
               : "Sincronizando com o relógio deste dispositivo…"}
           </p>
+
+          <div className="mt-5 flex flex-col items-center gap-2">
+            <GoogleLoginButton status={google.status} />
+            {connected ? (
+              <p className="max-w-sm text-sm text-[color:var(--ink-muted)]">
+                Compromissos que você criar aqui vão para o Google Agenda e
+                aparecem nos lembretes/relógio do celular.
+              </p>
+            ) : null}
+          </div>
+
           {nextUp ? (
             <p className="mt-3 max-w-sm text-sm text-[color:var(--ink-muted)] animate-fade-up">
               Próximo:{" "}
@@ -145,6 +229,7 @@ export function AgendaApp() {
               </h2>
               <p className="text-sm text-[color:var(--ink-muted)]">
                 {capitalize(dayLabel(activeDay))}
+                {saving ? " · salvando…" : ""}
               </p>
             </div>
             <Button
@@ -188,7 +273,9 @@ export function AgendaApp() {
                           ? "bg-white"
                           : "bg-[color:var(--mark)]"
                         : "bg-transparent",
-                      isToday && !isSelected ? "ring-1 ring-[color:var(--mark)]" : "",
+                      isToday && !isSelected
+                        ? "ring-1 ring-[color:var(--mark)]"
+                        : "",
                     ].join(" ")}
                     aria-hidden
                   />
@@ -208,7 +295,9 @@ export function AgendaApp() {
                   Dia livre
                 </p>
                 <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
-                  Adicione um compromisso ou importe a agenda do PC ou celular.
+                  {connected
+                    ? "Crie um compromisso — ele vai para o Google Agenda do celular."
+                    : "Entre com Google ou adicione um compromisso local."}
                 </p>
                 <Button
                   type="button"
@@ -242,6 +331,11 @@ export function AgendaApp() {
                             Agora
                           </span>
                         ) : null}
+                        {event.id.startsWith("google-") ? (
+                          <span className="rounded-md bg-white/80 px-1.5 py-0.5 text-[0.65rem] font-medium text-[color:var(--ink-soft)]">
+                            Google
+                          </span>
+                        ) : null}
                       </div>
                       <p className="mt-0.5 text-sm text-[color:var(--ink-muted)]">
                         {formatTimeRange(event)}
@@ -267,7 +361,7 @@ export function AgendaApp() {
                         size="icon-sm"
                         variant="ghost"
                         aria-label="Apagar"
-                        onClick={() => agenda.remove(event.id)}
+                        onClick={() => void handleRemove(event.id)}
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -282,27 +376,24 @@ export function AgendaApp() {
         <section className="sync-enter mx-auto mt-12 w-full max-w-2xl space-y-5">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-2xl text-[color:var(--ink)]">
-              Desktop: calendário e relógio
+              Conta, agenda e relógio
             </h2>
             <p className="mt-1 max-w-xl text-sm text-[color:var(--ink-muted)]">
-              <span className="font-medium text-[color:var(--ink)]">Relógio:</span>{" "}
-              já usa o horário deste PC/celular automaticamente — não precisa
-              importar nada.
-            </p>
-            <p className="mt-2 max-w-xl text-sm text-[color:var(--ink-muted)]">
-              <span className="font-medium text-[color:var(--ink)]">
-                App Calendário do Windows/Mac:
-              </span>{" "}
-              o navegador não consegue ler esse app nativo por segurança. No
-              desktop, a sincronização real é pela conta por trás dele — em
-              geral <span className="font-medium">Google Agenda</span> ou
-              Outlook.
+              O relógio já segue este aparelho. Com login Google, a agenda e os
+              horários que você marcar no Agora sincronizam com o Google Agenda
+              — e o celular mostra nos lembretes/calendário.
             </p>
           </div>
 
           <GoogleSync
-            onImport={agenda.importEvents}
+            status={google.status}
+            busy={google.busy}
+            syncing={syncing}
+            onSync={() => void syncFromGoogle()}
+            onDisconnect={() => void google.disconnect()}
             onToast={agenda.setToast}
+            onConnected={handleConnected}
+            compact
           />
 
           <div>
@@ -310,8 +401,7 @@ export function AgendaApp() {
               Ou sincronize por arquivo .ics
             </p>
             <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
-              Funciona com Google Agenda, Outlook e Apple Calendário no PC ou
-              no celular.
+              Alternativa sem login, para Google, Outlook ou Apple.
             </p>
             <div className="mt-3 flex flex-col gap-3 sm:flex-row">
               <Button
@@ -354,7 +444,9 @@ export function AgendaApp() {
         onOpenChange={setDialogOpen}
         initial={editing}
         defaultDay={activeDay}
-        onSave={agenda.upsert}
+        onSave={(event) => {
+          void handleSave(event);
+        }}
       />
 
       {agenda.toast ? (
