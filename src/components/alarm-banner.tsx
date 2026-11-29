@@ -42,21 +42,29 @@ export function AlarmControls({
             é o telefone, não o Agora. A API do Google não envia MP3/alarme.
           </p>
           <p className="mt-2 text-sm font-medium text-[color:var(--ink)]">
-            Android
+            Caminho mais fácil (quando o banner aparecer)
           </p>
           <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
-            <li>Ajustes → Apps → Google Agenda (ou Calendário)</li>
-            <li>Notificações → “Lembretes de eventos” / “Event reminders”</li>
-            <li>Som ligado, importância Alta, sem silenciar</li>
-            <li>Desative Não Perturbe / modo silencioso para testar</li>
+            <li>Segure o banner da Agenda alguns segundos</li>
+            <li>Toque em Configurações / Ajustes / Personalizar</li>
+            <li>Ative Som (e desative Silencioso, se existir)</li>
+          </ol>
+          <p className="mt-2 text-sm font-medium text-[color:var(--ink)]">
+            Pelo app Google Agenda
+          </p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
+            <li>Abra o app Google Agenda</li>
+            <li>Foto do perfil (canto) → Configurações</li>
+            <li>Geral → “Notificar neste dispositivo” (ligado)</li>
+            <li>Ou abra um evento → Lembrete → aviso na hora</li>
           </ol>
           <p className="mt-2 text-sm font-medium text-[color:var(--ink)]">
             iPhone
           </p>
           <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
-            <li>Ajustes → Notificações → Agenda / Google Calendar</li>
+            <li>Ajustes → Notificações → Calendar ou Google Calendar</li>
             <li>Permitir notificações + Sons</li>
-            <li>Tire o switch lateral de silencioso e teste fora do Foco</li>
+            <li>Tire o silencioso lateral e desative Foco para testar</li>
           </ol>
           <p className="mt-2 text-sm text-[color:var(--ink-muted)]">
             Compromissos criados no Agora (logado) vão com lembrete 30 min, 10
