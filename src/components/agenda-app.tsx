@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { LiveClock } from "@/components/live-clock";
 import { EventDialog } from "@/components/event-dialog";
+import { GoogleSync } from "@/components/google-sync";
 import { Button } from "@/components/ui/button";
 import { useAgenda } from "@/hooks/use-agenda";
 import { useDeviceClock } from "@/hooks/use-device-clock";
@@ -278,78 +279,71 @@ export function AgendaApp() {
           </div>
         </section>
 
-        <section className="sync-enter mx-auto mt-12 w-full max-w-2xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl text-[color:var(--ink)]">
-            Celular e PC
-          </h2>
-          <p className="mt-1 max-w-xl text-sm text-[color:var(--ink-muted)]">
-            O relógio já segue o horário deste dispositivo (PC ou celular). A
-            agenda sincroniza por arquivo{" "}
-            <span className="font-medium">.ics</span> com Google Agenda,
-            Outlook, Apple Calendário e outros.
-          </p>
-
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              className="justify-start bg-white/50"
-              onClick={() => fileRef.current?.click()}
-            >
-              <Upload className="size-4" />
-              Importar .ics
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="justify-start bg-white/50"
-              onClick={handleExport}
-              disabled={agenda.events.length === 0}
-            >
-              <Download className="size-4" />
-              Exportar .ics
-            </Button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".ics,text/calendar"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleImportFile(file);
-                e.target.value = "";
-              }}
-            />
+        <section className="sync-enter mx-auto mt-12 w-full max-w-2xl space-y-5">
+          <div>
+            <h2 className="font-[family-name:var(--font-display)] text-2xl text-[color:var(--ink)]">
+              Desktop: calendário e relógio
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-[color:var(--ink-muted)]">
+              <span className="font-medium text-[color:var(--ink)]">Relógio:</span>{" "}
+              já usa o horário deste PC/celular automaticamente — não precisa
+              importar nada.
+            </p>
+            <p className="mt-2 max-w-xl text-sm text-[color:var(--ink-muted)]">
+              <span className="font-medium text-[color:var(--ink)]">
+                App Calendário do Windows/Mac:
+              </span>{" "}
+              o navegador não consegue ler esse app nativo por segurança. No
+              desktop, a sincronização real é pela conta por trás dele — em
+              geral <span className="font-medium">Google Agenda</span> ou
+              Outlook.
+            </p>
           </div>
 
-          <div className="mt-5 grid gap-4 text-sm text-[color:var(--ink-soft)] sm:grid-cols-2">
-            <div>
-              <p className="font-medium text-[color:var(--ink-muted)]">
-                No PC
-              </p>
-              <ol className="mt-1.5 list-decimal space-y-1.5 pl-5">
-                <li>
-                  Google Agenda / Outlook / Calendário: exportar ou baixar
-                  .ics
-                </li>
-                <li>Aqui: Importar .ics</li>
-                <li>
-                  Para devolver: Exportar .ics e abrir o arquivo no calendário
-                  do PC
-                </li>
-              </ol>
-            </div>
-            <div>
-              <p className="font-medium text-[color:var(--ink-muted)]">
-                No celular
-              </p>
-              <ol className="mt-1.5 list-decimal space-y-1.5 pl-5">
-                <li>Agenda do aparelho → compartilhar / exportar .ics</li>
-                <li>Aqui: Importar .ics</li>
-                <li>
-                  Para devolver: Exportar .ics e abrir no app de calendário
-                </li>
-              </ol>
+          <GoogleSync
+            onImport={agenda.importEvents}
+            onToast={agenda.setToast}
+          />
+
+          <div>
+            <p className="font-medium text-[color:var(--ink)]">
+              Ou sincronize por arquivo .ics
+            </p>
+            <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
+              Funciona com Google Agenda, Outlook e Apple Calendário no PC ou
+              no celular.
+            </p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-start bg-white/50"
+                onClick={() => fileRef.current?.click()}
+              >
+                <Upload className="size-4" />
+                Importar .ics
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-start bg-white/50"
+                onClick={handleExport}
+                disabled={agenda.events.length === 0}
+              >
+                <Download className="size-4" />
+                Exportar .ics
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".ics,text/calendar"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleImportFile(file);
+                  e.target.value = "";
+                }}
+              />
             </div>
           </div>
         </section>

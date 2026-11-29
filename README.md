@@ -1,31 +1,50 @@
 # Agora — Relógio e Agenda
 
-App web mobile-first que usa o **relógio do dispositivo** (PC ou celular) e organiza a **agenda do dia**, com sincronização via arquivo `.ics` (Google Agenda, Outlook, Apple Calendário e outros).
+App web que usa o **relógio do dispositivo** (PC ou celular) e organiza a **agenda**, com sincronização por **Google Agenda** (quando configurado) ou arquivo `.ics`.
 
 ## O que faz
 
-- Relógio analógico + digital ao vivo, no fuso do PC ou do celular
+- Relógio analógico + digital ao vivo (horário do PC/celular)
 - Agenda da semana com criar, editar e apagar compromissos
-- Importar `.ics` exportado da agenda do PC ou do celular
-- Exportar `.ics` para abrir de volta no calendário do dispositivo
-- Dados salvos localmente no navegador (`localStorage`)
+- Conectar **Google Agenda** e sincronizar eventos (desktop)
+- Importar / exportar `.ics` (Google, Outlook, Apple)
+- Dados locais no navegador (`localStorage`)
+
+## Limite importante no desktop
+
+O navegador **não lê** o app nativo “Calendário” do Windows ou do Mac.  
+No PC, a sincronização real é pela **conta** por trás desse app (normalmente Google ou Outlook).
+
+O relógio **já sincroniza sozinho** com o sistema onde o app está aberto.
 
 ## Como rodar
 
 ```bash
 npm install
-npm run dev -- --port 3847
+npm run dev
 ```
 
 Abra [http://localhost:3847](http://localhost:3847).
 
-## Como conectar a agenda (PC ou celular)
+## Google Agenda (sync automático)
 
-1. Exporte o calendário como `.ics` (Google Agenda, Outlook, Apple Calendário, etc.)
-2. No Agora, use **Importar .ics**
-3. Para devolver eventos, use **Exportar .ics** e abra o arquivo no calendário do PC ou do celular
+Secrets do app:
 
-O relógio não precisa de configuração: ele lê o horário do sistema onde o navegador está aberto.
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+
+Opcional:
+
+- `GOOGLE_REDIRECT_URI` — se precisar fixar a URL de callback
+- `GOOGLE_REDIRECT_ORIGIN` — origem pública do app
+
+No Google Cloud Console, crie um OAuth Client (tipo Web) e adicione o redirect:
+
+`https://SEU-APP/api/google/callback`
+
+(e `http://localhost:3847/api/google/callback` para desenvolvimento)
+
+Sem esses secrets, o app continua funcionando com `.ics` e eventos locais.
 
 ## Stack
 

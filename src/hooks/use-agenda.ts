@@ -9,6 +9,12 @@ import {
   saveEvents,
 } from "@/lib/events";
 
+function notify(count: number, source: string) {
+  if (count === 0) return `Nenhum evento novo em ${source}`;
+  if (count === 1) return `1 evento sincronizado de ${source}`;
+  return `${count} eventos sincronizados de ${source}`;
+}
+
 export function useAgenda() {
   const [events, setEvents] = useState<AgendaEvent[]>([]);
   const [ready, setReady] = useState(false);
@@ -51,12 +57,18 @@ export function useAgenda() {
       return 0;
     }
     setEvents((prev) => mergeImported(prev, imported));
-    setToast(
-      imported.length === 1
-        ? "1 evento importado da agenda"
-        : `${imported.length} eventos importados da agenda`,
-    );
+    setToast(notify(imported.length, "arquivo .ics"));
     return imported.length;
+  }, []);
+
+  const importEvents = useCallback((incoming: AgendaEvent[], source: string) => {
+    if (incoming.length === 0) {
+      setToast(notify(0, source));
+      return 0;
+    }
+    setEvents((prev) => mergeImported(prev, incoming));
+    setToast(notify(incoming.length, source));
+    return incoming.length;
   }, []);
 
   return {
@@ -66,6 +78,8 @@ export function useAgenda() {
     upsert,
     remove,
     importIcs,
+    importEvents,
+    setToast,
     dismissToast: () => setToast(null),
   };
 }
