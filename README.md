@@ -1,52 +1,51 @@
-# Agora — Relógio e Agenda
+# agenda-app (Agora)
 
-App web que usa o **relógio do dispositivo** (PC ou celular) e organiza a **agenda**, com sincronização por **Google Agenda** (quando configurado) ou arquivo `.ics`.
+App Next.js com **relógio do aparelho**, **agenda** e **API Google** (login + sync da Google Agenda).
 
-## O que faz
+A API já está neste projeto, nas rotas:
 
-- Relógio analógico + digital ao vivo (horário do PC/celular)
-- Agenda da semana com criar, editar e apagar compromissos
-- **Entrar com Google** (login) e sincronizar agenda nos dois sentidos
-- Horários criados no Agora vão para o Google Agenda do celular
-- Importar / exportar `.ics` (Google, Outlook, Apple)
-- Dados locais no navegador (`localStorage`)
+- `GET /api/google/auth` — inicia login Google
+- `GET /api/google/callback` — retorno do OAuth
+- `GET /api/google/status` — status da conexão
+- `POST /api/google/sync` — puxa eventos da agenda
+- `POST /api/google/events` — cria/atualiza evento no Google
+- `DELETE /api/google/events?id=` — apaga no Google
+- `POST /api/google/disconnect` — sai da conta
 
-## Limite importante no desktop
-
-O navegador **não lê** o app nativo “Calendário” do Windows ou do Mac.  
-No PC, a sincronização real é pela **conta** por trás desse app (normalmente Google ou Outlook).
-
-O relógio **já sincroniza sozinho** com o sistema onde o app está aberto.
-
-## Como rodar
+## Rodar local
 
 ```bash
 npm install
+cp .env.example .env.local
+# preencha GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET
 npm run dev
 ```
 
 Abra [http://localhost:3847](http://localhost:3847).
 
-## Google Agenda (sync automático)
+## Subir no Render
 
-Secrets do app:
+1. No [Render](https://render.com): **New → Web Service**
+2. Conecte o repo `KauaWB02/agenda-app`
+3. Render detecta o `render.yaml`, ou use:
+   - **Build:** `npm install && npm run build`
+   - **Start:** `npm run start`
+4. Em **Environment**, adicione:
 
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
+| Variável | Valor |
+|---|---|
+| `GOOGLE_CLIENT_ID` | do Google Cloud |
+| `GOOGLE_CLIENT_SECRET` | do Google Cloud |
+| `GOOGLE_REDIRECT_ORIGIN` | `https://SEU-SERVICO.onrender.com` |
 
-Opcional:
+5. No [Google Cloud Console](https://console.cloud.google.com/):
+   - Ative **Google Calendar API**
+   - Crie OAuth Client (tipo **Web**)
+   - Authorized redirect URI:  
+     `https://SEU-SERVICO.onrender.com/api/google/callback`
 
-- `GOOGLE_REDIRECT_URI` — se precisar fixar a URL de callback
-- `GOOGLE_REDIRECT_ORIGIN` — origem pública do app
-
-No Google Cloud Console, crie um OAuth Client (tipo Web) e adicione o redirect:
-
-`https://SEU-APP/api/google/callback`
-
-(e `http://localhost:3847/api/google/callback` para desenvolvimento)
-
-Sem esses secrets, o app continua funcionando com `.ics` e eventos locais.
+**Importante:** não coloque Client ID/Secret no código nem no Git — só nas variáveis do Render.
 
 ## Stack
 
-Next.js, TypeScript, Tailwind CSS e shadcn/ui.
+Next.js, TypeScript, Tailwind CSS, shadcn/ui.
