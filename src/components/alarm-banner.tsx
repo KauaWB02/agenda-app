@@ -35,10 +35,16 @@ export function AlarmControls({
             Som de alarme
           </p>
           <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
-            Na hora do compromisso o app toca um alarme em loop (estilo
-            celular) até você dispensar. Com Google, o telefone também recebe
-            lembrete da Agenda.
+            No Agora: alarme em loop até você parar. No Google Agenda: o
+            lembrete usa o <span className="font-medium">som de notificação
+            da Agenda do celular</span> (não dá para enviar um MP3 pela API —
+            ative o som nas configurações do app Calendário/Google).
           </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[color:var(--ink-soft)]">
+            <li>Celular → app Google Agenda ou Calendário</li>
+            <li>Notificações → permitir som / não silenciar</li>
+            <li>Crie o compromisso logado no Agora (vai com lembrete na hora)</li>
+          </ol>
 
           {blocked ? (
             <p className="mt-2 text-sm text-[color:var(--mark-deep)]">
