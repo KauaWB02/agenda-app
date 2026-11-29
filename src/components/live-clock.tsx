@@ -23,24 +23,25 @@ export function LiveClock({ now, ready }: LiveClockProps) {
 
   return (
     <div className="clock-stage relative mx-auto flex w-full max-w-[280px] flex-col items-center gap-6 sm:max-w-[320px]">
-      <div
-        className="relative aspect-square w-full rounded-full"
-        aria-hidden={!ready}
-      >
-        <div className="clock-glow absolute inset-[-8%] rounded-full" />
+      <div className="relative aspect-square w-full rounded-full">
+        <div className="clock-glow absolute inset-[-8%] rounded-full" aria-hidden />
         <div className="clock-face relative h-full w-full overflow-hidden rounded-full border border-[color:var(--ink-soft)]/20 bg-[color:var(--face)] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]">
           {Array.from({ length: 12 }).map((_, i) => {
             const angle = (i + 1) * 30;
             return (
-              <span
+              <div
                 key={i}
-                className="absolute left-1/2 top-1/2 origin-center text-[0.7rem] font-medium tracking-wide text-[color:var(--ink-muted)] sm:text-sm"
-                style={{
-                  transform: `rotate(${angle}deg) translateY(-42%) rotate(-${angle}deg) translate(-50%, -50%)`,
-                }}
+                className="pointer-events-none absolute inset-0"
+                style={{ transform: `rotate(${angle}deg)` }}
+                aria-hidden
               >
-                {i + 1}
-              </span>
+                <span
+                  className="absolute left-1/2 top-[7%] -translate-x-1/2 text-[0.7rem] font-medium tracking-wide text-[color:var(--ink-muted)] sm:text-sm"
+                  style={{ transform: `translateX(-50%) rotate(-${angle}deg)` }}
+                >
+                  {i + 1}
+                </span>
+              </div>
             );
           })}
 
@@ -50,6 +51,7 @@ export function LiveClock({ now, ready }: LiveClockProps) {
               transform: `translate(-50%, -100%) rotate(${hourDeg}deg)`,
               transition: ready ? "transform 0.2s ease-out" : undefined,
             }}
+            aria-hidden
           />
           <div
             className="absolute left-1/2 top-1/2 h-[32%] w-[3px] origin-bottom rounded-full bg-[color:var(--ink)]"
@@ -57,14 +59,19 @@ export function LiveClock({ now, ready }: LiveClockProps) {
               transform: `translate(-50%, -100%) rotate(${minuteDeg}deg)`,
               transition: ready ? "transform 0.2s ease-out" : undefined,
             }}
+            aria-hidden
           />
           <div
             className="absolute left-1/2 top-1/2 h-[36%] w-[1.5px] origin-bottom rounded-full bg-[color:var(--mark)]"
             style={{
               transform: `translate(-50%, -100%) rotate(${secondDeg}deg)`,
             }}
+            aria-hidden
           />
-          <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--mark)] ring-2 ring-[color:var(--face)]" />
+          <div
+            className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--mark)] ring-2 ring-[color:var(--face)]"
+            aria-hidden
+          />
         </div>
       </div>
 
