@@ -41,24 +41,39 @@ export function useGoogleAccount(onToast: (message: string) => void) {
     void refresh();
   }, [refresh]);
 
-  const pullEvents = useCallback(async (): Promise<AgendaEvent[]> => {
-    const res = await fetch("/api/google/sync", { method: "POST" });
-    const data = (await res.json()) as {
-      error?: string;
-      events?: AgendaEvent[];
-    };
-    if (!res.ok) {
-      throw new Error(data.error || "Não foi possível sincronizar a agenda");
-    }
-    return data.events ?? [];
-  }, []);
+  const pullEvents = useCallback(
+    async (timeZone?: string): Promise<AgendaEvent[]> => {
+      const tz =
+        timeZone && timeZone !== "local"
+          ? timeZone
+          : Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const res = await fetch("/api/google/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timeZone: tz }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        events?: AgendaEvent[];
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Não foi possível sincronizar a agenda");
+      }
+      return data.events ?? [];
+    },
+    [],
+  );
 
   const pushEvent = useCallback(
     async (event: AgendaEvent, timeZone: string): Promise<AgendaEvent> => {
+      const tz =
+        timeZone && timeZone !== "local"
+          ? timeZone
+          : Intl.DateTimeFormat().resolvedOptions().timeZone;
       const res = await fetch("/api/google/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event, timeZone }),
+        body: JSON.stringify({ event, timeZone: tz }),
       });
       const data = (await res.json()) as {
         error?: string;

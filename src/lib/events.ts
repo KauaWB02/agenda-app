@@ -82,6 +82,53 @@ export function toLocalInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** Valid IANA zone for Google Calendar / Intl (never "local"). */
+export function normalizeTimeZone(timeZone: string | null | undefined): string {
+  const raw = timeZone?.trim();
+  if (!raw || raw === "local") {
+    if (typeof Intl !== "undefined") {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      } catch {
+        return "UTC";
+      }
+    }
+    return "UTC";
+  }
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: raw }).format(new Date());
+    return raw;
+  } catch {
+    return "UTC";
+  }
+}
+
+/**
+ * Format an instant as datetime-local wall time in a specific IANA zone.
+ * Use this on the server (Render=UTC) so 18:00 in Brazil does not become 21:00.
+ */
+export function formatInTimeZone(date: Date, timeZone: string): string {
+  const tz = normalizeTimeZone(timeZone);
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "00";
+
+  let hour = get("hour");
+  // Some engines emit "24" for midnight
+  if (hour === "24") hour = "00";
+
+  return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
+}
+
 export function parseLocalInput(value: string): Date {
   // Treat as local wall time
   const [datePart, timePart = "00:00"] = value.split("T");

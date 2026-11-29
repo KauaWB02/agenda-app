@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { NextResponse } from "next/server";
 import type { AgendaEvent } from "@/lib/events";
+import { normalizeTimeZone } from "@/lib/events";
 import {
   deleteGoogleEvent,
   getValidTokens,
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const timeZone = body.timeZone?.trim() || "UTC";
+    const timeZone = normalizeTimeZone(body.timeZone);
     const saved = await upsertGoogleEvent(
       tokens.access_token,
       body.event,

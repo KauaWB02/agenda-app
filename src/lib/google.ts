@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import {
   AgendaEvent,
-  toLocalInput,
+  formatInTimeZone,
+  normalizeTimeZone,
 } from "@/lib/events";
 
 export const GOOGLE_TOKEN_COOKIE = "agora_google_tokens";
@@ -216,6 +217,8 @@ function agendaToGoogleBody(event: AgendaEvent, timeZone: string) {
     ],
   };
 
+  const tz = normalizeTimeZone(timeZone);
+
   if (event.allDay) {
     const startDay = event.start.slice(0, 10);
     const endDay = event.end.slice(0, 10);
@@ -233,11 +236,11 @@ function agendaToGoogleBody(event: AgendaEvent, timeZone: string) {
     description: event.notes || undefined,
     start: {
       dateTime: toGoogleDateTime(event.start),
-      timeZone,
+      timeZone: tz,
     },
     end: {
       dateTime: toGoogleDateTime(event.end),
-      timeZone,
+      timeZone: tz,
     },
     reminders,
   };
@@ -276,15 +279,17 @@ export async function upsertGoogleEvent(
   }
 
   const saved = (await res.json()) as GoogleCalendarEvent;
-  const mapped = googleEventToAgenda(saved);
+  const mapped = googleEventToAgenda(saved, timeZone);
   if (!mapped) {
     throw new Error("Google Agenda não retornou o evento salvo.");
   }
   return {
     ...mapped,
-    // Keep local title/notes if Google stripped something unexpected
+    // Prefer the wall times the user typed (avoids server TZ drift)
     title: event.title,
     notes: event.notes,
+    start: event.start,
+    end: event.end,
     allDay: event.allDay,
   };
 }
@@ -311,33 +316,44 @@ export async function deleteGoogleEvent(
   }
 }
 
-function fromGoogleDate(value: string, endOfDay = false): Date {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [y, m, d] = value.split("-").map(Number);
-    if (endOfDay) return new Date(y, m - 1, d, 23, 59, 0, 0);
-    return new Date(y, m - 1, d, 0, 0, 0, 0);
-  }
-  return new Date(value);
-}
-
-export function googleEventToAgenda(event: GoogleCalendarEvent): AgendaEvent | null {
+export function googleEventToAgenda(
+  event: GoogleCalendarEvent,
+  timeZone: string,
+): AgendaEvent | null {
   const startRaw = event.start?.dateTime ?? event.start?.date;
   const endRaw = event.end?.dateTime ?? event.end?.date;
   if (!startRaw || !event.id) return null;
 
   const allDay = Boolean(event.start?.date && !event.start?.dateTime);
-  const start = fromGoogleDate(startRaw, false);
-  const end = endRaw
-    ? fromGoogleDate(endRaw, allDay)
-    : new Date(start.getTime() + 60 * 60_000);
+  if (allDay) {
+    const startDay = startRaw.slice(0, 10);
+    const endDay = (endRaw ?? startRaw).slice(0, 10);
+    return {
+      id: `google-${event.id}`,
+      title: event.summary?.trim() || "Evento do Google Agenda",
+      notes: event.description?.trim() || "",
+      start: `${startDay}T00:00`,
+      end: `${endDay}T23:59`,
+      allDay: true,
+    };
+  }
+
+  const startInstant = new Date(startRaw);
+  const endInstant = endRaw
+    ? new Date(endRaw)
+    : new Date(startInstant.getTime() + 60 * 60_000);
+
+  if (Number.isNaN(startInstant.getTime()) || Number.isNaN(endInstant.getTime())) {
+    return null;
+  }
 
   return {
     id: `google-${event.id}`,
     title: event.summary?.trim() || "Evento do Google Agenda",
     notes: event.description?.trim() || "",
-    start: toLocalInput(start),
-    end: toLocalInput(end),
-    allDay,
+    start: formatInTimeZone(startInstant, timeZone),
+    end: formatInTimeZone(endInstant, timeZone),
+    allDay: false,
   };
 }
 
@@ -345,6 +361,7 @@ export async function fetchCalendarEvents(
   accessToken: string,
   timeMin: Date,
   timeMax: Date,
+  timeZone: string,
 ): Promise<AgendaEvent[]> {
   const params = new URLSearchParams({
     timeMin: timeMin.toISOString(),
@@ -365,7 +382,8 @@ export async function fetchCalendarEvents(
   }
 
   const data = (await res.json()) as { items?: GoogleCalendarEvent[] };
+  const tz = normalizeTimeZone(timeZone);
   return (data.items ?? [])
-    .map(googleEventToAgenda)
+    .map((item) => googleEventToAgenda(item, tz))
     .filter((e): e is AgendaEvent => Boolean(e));
 }

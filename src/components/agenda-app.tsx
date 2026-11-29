@@ -112,7 +112,7 @@ export function AgendaApp() {
     setSyncing(true);
     try {
       await google.refresh();
-      const events = await google.pullEvents();
+      const events = await google.pullEvents(clock.timeZone);
       agenda.importEvents(events, "Google Agenda");
     } catch (error) {
       agenda.setToast(
@@ -148,7 +148,7 @@ export function AgendaApp() {
 
     setSaving(true);
     try {
-      const saved = await google.pushEvent(event, clock.timeZone || "UTC");
+      const saved = await google.pushEvent(event, clock.timeZone);
       if (event.id !== saved.id) {
         agenda.replaceId(event.id, saved);
       } else {
