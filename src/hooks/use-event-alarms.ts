@@ -12,6 +12,8 @@ import {
   requestAlarmPermission,
   saveFiredAlarms,
   showSystemNotification,
+  startAlarmLoop,
+  stopAlarmSound,
   unlockAlarmAudio,
 } from "@/lib/alarm";
 
@@ -35,6 +37,7 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
   useEffect(() => {
     setPermission(getAlarmPermission());
     firedRef.current = loadFiredAlarms();
+    return () => stopAlarmSound();
   }, []);
 
   const enableAlarms = useCallback(async () => {
@@ -42,11 +45,19 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
     const next = await requestAlarmPermission();
     setPermission(next);
     await unlockAlarmAudio();
-    playAlarmTone(2); // short confirm beep
+    playAlarmTone(1);
     return next;
   }, []);
 
+  const testSound = useCallback(async () => {
+    await unlockAlarmAudio();
+    startAlarmLoop();
+    // Auto-stop preview after a few rings
+    window.setTimeout(() => stopAlarmSound(), 5200);
+  }, []);
+
   const dismiss = useCallback(() => {
+    stopAlarmSound();
     setActive(null);
   }, []);
 
@@ -54,7 +65,6 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
     if (!ready || !enabled) return;
 
     const nowMs = now.getTime();
-    // Fire when we enter the event's start minute (0–59s window after start)
     for (const event of events) {
       if (event.allDay) continue;
       const startMs = parseLocalInput(event.start).getTime();
@@ -71,14 +81,14 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
       firedRef.current.add(key);
       saveFiredAlarms(firedRef.current);
 
-      playAlarmTone(5);
+      void unlockAlarmAudio().then(() => startAlarmLoop());
       const timeLabel = parseLocalInput(event.start).toLocaleTimeString(
         "pt-BR",
         { hour: "2-digit", minute: "2-digit" },
       );
       showSystemNotification(
-        `Alerta: ${event.title}`,
-        `Horário ${timeLabel} — compromisso começando agora`,
+        `Alarme: ${event.title}`,
+        `Horário ${timeLabel} — toque para abrir o Agora`,
       );
       setActive({ event, firedAt: nowMs });
       break;
@@ -89,6 +99,7 @@ export function useEventAlarms({ events, now, ready, enabled }: Options) {
     permission,
     active,
     enableAlarms,
+    testSound,
     dismiss,
   };
 }

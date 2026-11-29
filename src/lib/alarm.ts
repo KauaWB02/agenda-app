@@ -33,7 +33,6 @@ export function loadFiredAlarms(): Set<string> {
 
 export function saveFiredAlarms(fired: Set<string>): void {
   if (typeof window === "undefined") return;
-  // Keep recent only to avoid unbounded growth
   const list = Array.from(fired).slice(-200);
   window.localStorage.setItem(FIRED_KEY, JSON.stringify(list));
 }
@@ -43,6 +42,8 @@ export function alarmKey(eventId: string, start: string): string {
 }
 
 let audioCtx: AudioContext | null = null;
+let loopTimer: number | null = null;
+let ringing = false;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -64,26 +65,76 @@ export async function unlockAlarmAudio(): Promise<void> {
   }
 }
 
-export function playAlarmTone(times = 4): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
+function beepBurst(ctx: AudioContext, when: number): void {
+  // Classic two-tone phone-style alarm pattern
+  const pattern: Array<{ freq: number; at: number; dur: number }> = [
+    { freq: 880, at: 0, dur: 0.18 },
+    { freq: 1174.7, at: 0.2, dur: 0.18 },
+    { freq: 880, at: 0.4, dur: 0.18 },
+    { freq: 1174.7, at: 0.6, dur: 0.18 },
+    { freq: 880, at: 0.9, dur: 0.22 },
+    { freq: 1174.7, at: 1.15, dur: 0.22 },
+  ];
 
-  void ctx.resume();
-  const now = ctx.currentTime;
-
-  for (let i = 0; i < times; i++) {
+  for (const step of pattern) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = i % 2 === 0 ? 880 : 660;
-    gain.gain.setValueAtTime(0.0001, now + i * 0.45);
-    gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.45 + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.45 + 0.35);
+    osc.type = "square";
+    osc.frequency.value = step.freq;
+
+    const start = when + step.at;
+    const end = start + step.dur;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(now + i * 0.45);
-    osc.stop(now + i * 0.45 + 0.38);
+    osc.start(start);
+    osc.stop(end + 0.02);
   }
+}
+
+/** One short alarm phrase (does not loop). */
+export function playAlarmTone(cycles = 1): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  void ctx.resume();
+  const base = ctx.currentTime;
+  for (let i = 0; i < cycles; i++) {
+    beepBurst(ctx, base + i * 1.6);
+  }
+}
+
+/** Keep ringing until stopAlarmSound() — like a phone alarm. */
+export function startAlarmLoop(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  void ctx.resume();
+
+  stopAlarmSound();
+  ringing = true;
+  beepBurst(ctx, ctx.currentTime);
+
+  loopTimer = window.setInterval(() => {
+    if (!ringing) return;
+    const live = getAudioContext();
+    if (!live) return;
+    void live.resume();
+    beepBurst(live, live.currentTime);
+  }, 1700);
+}
+
+export function stopAlarmSound(): void {
+  ringing = false;
+  if (loopTimer != null) {
+    window.clearInterval(loopTimer);
+    loopTimer = null;
+  }
+}
+
+export function isAlarmRinging(): boolean {
+  return ringing;
 }
 
 export function showSystemNotification(title: string, body: string): void {
@@ -95,6 +146,6 @@ export function showSystemNotification(title: string, body: string): void {
       tag: `agora-${title}-${body}`,
     });
   } catch {
-    // Some browsers require service worker for notifications when not focused
+    // Some browsers require service worker when not focused
   }
 }

@@ -440,14 +440,18 @@ export function AgendaApp() {
                 setAlarmsOn(true);
                 agenda.setToast(
                   perm === "granted"
-                    ? "Alertas ativados — vai apitar na hora"
+                    ? "Alertas ativados — alarme vai tocar na hora"
                     : perm === "denied"
-                      ? "Som ativo com o app aberto; notificação bloqueada"
-                      : "Alertas com som ativados",
+                      ? "Som de alarme ativo com o app aberto"
+                      : "Som de alarme ativado",
                 );
               })();
             }}
             onToggle={setAlarmsOn}
+            onTestSound={() => {
+              void alarms.testSound();
+              agenda.setToast("Tocando alarme de teste…");
+            }}
           />
 
           <div>

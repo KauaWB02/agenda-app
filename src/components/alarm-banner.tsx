@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, BellRing, X } from "lucide-react";
+import { Bell, BellOff, BellRing, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AgendaEvent } from "@/lib/events";
 import { formatTimeRange } from "@/lib/events";
@@ -12,6 +12,7 @@ type AlarmControlsProps = {
   permission: AlarmPermission;
   onEnable: () => void;
   onToggle: (enabled: boolean) => void;
+  onTestSound: () => void;
 };
 
 export function AlarmControls({
@@ -19,6 +20,7 @@ export function AlarmControls({
   permission,
   onEnable,
   onToggle,
+  onTestSound,
 }: AlarmControlsProps) {
   const blocked = permission === "denied" || permission === "unsupported";
 
@@ -30,24 +32,24 @@ export function AlarmControls({
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-medium text-[color:var(--ink)]">
-            Alerta no horário
+            Som de alarme
           </p>
           <p className="mt-1 text-sm text-[color:var(--ink-muted)]">
-            Quando chegar a hora do compromisso, o app apita e mostra alerta.
-            Com Google conectado, o celular também recebe lembrete da Agenda
-            (na hora e 10 min antes).
+            Na hora do compromisso o app toca um alarme em loop (estilo
+            celular) até você dispensar. Com Google, o telefone também recebe
+            lembrete da Agenda.
           </p>
 
           {blocked ? (
             <p className="mt-2 text-sm text-[color:var(--mark-deep)]">
               {permission === "unsupported"
-                ? "Este navegador não permite notificações. O som ainda pode tocar com o app aberto."
-                : "Notificações bloqueadas. Libere nas configurações do navegador/celular para alertas na tela."}
+                ? "Notificações indisponíveis neste navegador. O som ainda toca com o app aberto."
+                : "Notificações bloqueadas. O som de alarme ainda funciona com o app aberto."}
             </p>
           ) : null}
 
           <div className="mt-3 flex flex-wrap gap-2">
-            {!enabled || permission !== "granted" ? (
+            {!enabled ? (
               <Button
                 type="button"
                 onClick={onEnable}
@@ -66,7 +68,11 @@ export function AlarmControls({
                 Pausar alertas
               </Button>
             )}
-            {enabled && permission === "granted" ? (
+            <Button type="button" variant="outline" onClick={onTestSound}>
+              <Volume2 className="size-4" />
+              Testar som
+            </Button>
+            {enabled ? (
               <span className="self-center text-sm text-[color:var(--mark-deep)]">
                 Alertas ativos
               </span>
@@ -94,20 +100,27 @@ export function AlarmBanner({ alarm, onDismiss }: AlarmBannerProps) {
       aria-live="assertive"
     >
       <div className="flex items-start gap-3">
-        <BellRing className="mt-0.5 size-5 shrink-0 text-[color:var(--mark)]" />
+        <BellRing className="mt-0.5 size-5 shrink-0 animate-pulse text-[color:var(--mark)]" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
-            Horário do compromisso
+            Alarme tocando
           </p>
           <p className="truncate text-lg font-semibold">{event.title}</p>
           <p className="text-sm text-white/80">{formatTimeRange(event)}</p>
+          <Button
+            type="button"
+            className="mt-3 w-full bg-[color:var(--mark)] text-[color:var(--ink)] hover:bg-[color:var(--mark)]/90"
+            onClick={onDismiss}
+          >
+            Parar alarme
+          </Button>
         </div>
         <Button
           type="button"
           size="icon-sm"
           variant="ghost"
           className="text-white hover:bg-white/10 hover:text-white"
-          aria-label="Dispensar alerta"
+          aria-label="Parar alarme"
           onClick={onDismiss}
         >
           <X className="size-4" />
