@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarPlus,
   Download,
@@ -8,12 +8,14 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { AlarmBanner, AlarmControls } from "@/components/alarm-banner";
 import { LiveClock } from "@/components/live-clock";
 import { EventDialog } from "@/components/event-dialog";
 import { GoogleLoginButton, GoogleSync } from "@/components/google-sync";
 import { Button } from "@/components/ui/button";
 import { useAgenda } from "@/hooks/use-agenda";
 import { useDeviceClock } from "@/hooks/use-device-clock";
+import { useEventAlarms } from "@/hooks/use-event-alarms";
 import { useGoogleAccount } from "@/hooks/use-google-account";
 import {
   AgendaEvent,
@@ -46,6 +48,31 @@ export function AgendaApp() {
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [alarmsEnabled, setAlarmsEnabled] = useState(false);
+
+  useEffect(() => {
+    try {
+      setAlarmsEnabled(window.localStorage.getItem("agora-alarms-on") === "1");
+    } catch {
+      setAlarmsEnabled(false);
+    }
+  }, []);
+
+  function setAlarmsOn(next: boolean) {
+    setAlarmsEnabled(next);
+    try {
+      window.localStorage.setItem("agora-alarms-on", next ? "1" : "0");
+    } catch {
+      // ignore
+    }
+  }
+
+  const alarms = useEventAlarms({
+    events: agenda.events,
+    now: clock.now,
+    ready: clock.ready && agenda.ready,
+    enabled: alarmsEnabled,
+  });
 
   const today = clock.now;
   // Calendar day must stay stable while the clock ticks every 250ms
@@ -180,6 +207,8 @@ export function AgendaApp() {
       <div className="atmosphere" aria-hidden />
       <div className="atmosphere-orb atmosphere-orb-a" aria-hidden />
       <div className="atmosphere-orb atmosphere-orb-b" aria-hidden />
+
+      <AlarmBanner alarm={alarms.active} onDismiss={alarms.dismiss} />
 
       <main className="relative mx-auto flex w-full max-w-5xl flex-col px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
         <header className="hero-enter mb-10 flex flex-col items-center text-center sm:mb-14">
@@ -400,6 +429,25 @@ export function AgendaApp() {
             onToast={agenda.setToast}
             onConnected={handleConnected}
             compact
+          />
+
+          <AlarmControls
+            enabled={alarmsEnabled}
+            permission={alarms.permission}
+            onEnable={() => {
+              void (async () => {
+                const perm = await alarms.enableAlarms();
+                setAlarmsOn(true);
+                agenda.setToast(
+                  perm === "granted"
+                    ? "Alertas ativados — vai apitar na hora"
+                    : perm === "denied"
+                      ? "Som ativo com o app aberto; notificação bloqueada"
+                      : "Alertas com som ativados",
+                );
+              })();
+            }}
+            onToggle={setAlarmsOn}
           />
 
           <div>

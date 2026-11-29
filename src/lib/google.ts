@@ -204,6 +204,15 @@ function toGoogleDateTime(localInput: string): string {
 }
 
 function agendaToGoogleBody(event: AgendaEvent, timeZone: string) {
+  // Popup reminders so the phone calendar/clock alerts like an alarm
+  const reminders = {
+    useDefault: false,
+    overrides: [
+      { method: "popup" as const, minutes: 10 },
+      { method: "popup" as const, minutes: 0 },
+    ],
+  };
+
   if (event.allDay) {
     const startDay = event.start.slice(0, 10);
     const endDay = event.end.slice(0, 10);
@@ -212,6 +221,7 @@ function agendaToGoogleBody(event: AgendaEvent, timeZone: string) {
       description: event.notes || undefined,
       start: { date: startDay },
       end: { date: endDay },
+      reminders,
     };
   }
 
@@ -226,6 +236,7 @@ function agendaToGoogleBody(event: AgendaEvent, timeZone: string) {
       dateTime: toGoogleDateTime(event.end),
       timeZone,
     },
+    reminders,
   };
 }
 
